@@ -1,0 +1,48 @@
+name: capybara_tower
+description: "A cozy, ad-free capybara stacking game."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  forge2d: 0.14.2+1
+  shared_preferences: ^2.5.6
+  flutter_soloud: ^5.5.2
+  web: ^1.1.2
+  url_launcher: ^6.3.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+
+flutter:
+  uses-material-design: false
+  fonts:
+    - family: Fredoka
+      fonts:
+        - asset: assets/fonts/Fredoka.ttf
+    - family: Nunito
+      fonts:
+        - asset: assets/fonts/Nunito.ttf
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  remove_alpha_ios: true
+  image_path: assets/icon/icon-1024.png
+  adaptive_icon_background: "#7FD3FF"
+  adaptive_icon_foreground: assets/icon/icon-fg-1024.png
+  web:
+    generate: false
+  windows:
+    generate: true
+    image_path: assets/icon/icon-1024.png
+  macos:
+    generate: true
+    image_path: assets/icon/icon-1024.png

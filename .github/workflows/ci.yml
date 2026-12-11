@@ -1,0 +1,98 @@
+# Checks and builds every version of Capybara Tower: web, Android, iOS, and the desktop
+# builds that go to Steam (Windows, plus Linux and Mac). Download the results from
+# the run's "Artifacts". Signing and store uploads are separate.
+name: Build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+env:
+  FLUTTER_VERSION: '3.50.2'
+
+defaults:
+  run:
+    working-directory: app
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: {flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true}
+      - run: flutter pub get
+      - run: flutter analyze
+      - name: Tests (physics, layouts, sounds)
+        run: flutter test
+      - name: Physics on the web compiler too
+        run: flutter test --platform chrome test/sim_test.dart
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: {flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true}
+      - run: flutter build web --release --base-href /capybara-tower/ --no-web-resources-cdn --no-wasm-dry-run
+      - uses: actions/upload-artifact@v4
+        with: {name: capybara-tower-web, path: app/build/web}
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 21}
+      - uses: subosito/flutter-action@v2
+        with: {flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true}
+      - name: Build APK (for testing on a phone) and app bundle (for Google Play)
+        run: |
+          flutter build apk --release
+          flutter build appbundle --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: capybara-tower-android
+          path: |
+            app/build/app/outputs/flutter-apk/app-release.apk
+            app/build/app/outputs/bundle/release/app-release.aab
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: {flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true}
+      - name: Build iOS app (unsigned; signing happens when uploading to the App Store)
+        run: flutter build ios --release --no-codesign
+
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-latest, target: windows, out: app/build/windows/x64/runner/Release}
+          - {os: ubuntu-latest, target: linux, out: app/build/linux/x64/release/bundle}
+          - {os: macos-latest, target: macos, out: app/build/macos/Build/Products/Release}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - if: matrix.target == 'linux'
+        working-directory: .
+        run: sudo apt-get update && sudo apt-get install -y ninja-build libgtk-3-dev liblzma-dev libasound2-dev
+      - if: matrix.target != 'windows'
+        uses: subosito/flutter-action@v2
+        with: {flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true}
+      - name: Install Flutter (Windows; the setup action needs unzip, which the Windows image lacks)
+        if: matrix.target == 'windows'
+        working-directory: .
+        shell: bash
+        run: |
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter build ${{ matrix.target }} --release
+      - uses: actions/upload-artifact@v4
+        with: {name: 'capybara-tower-steam-${{ matrix.target }}', path: '${{ matrix.out }}'}

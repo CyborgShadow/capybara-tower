@@ -1,0 +1,40 @@
+# Publishes the Flutter web version to https://cyborgshadow.github.io/capybara-tower/
+# on every push to main. Needs Settings > Pages > Source set to "GitHub Actions".
+name: Deploy web
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: {flutter-version: '3.50.2', channel: stable, cache: true}
+      - name: Build
+        working-directory: app
+        run: |
+          flutter build web --release --base-href /capybara-tower/ --no-web-resources-cdn --no-wasm-dry-run
+          # Each deploy changes sw.js, which lets open copies offer a one-tap update.
+          sed -i "s/__BUILD__/${GITHUB_SHA::12}/" build/web/sw.js
+          touch build/web/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: app/build/web}
+      - id: deploy
+        uses: actions/deploy-pages@v4
