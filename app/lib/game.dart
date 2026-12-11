@@ -161,13 +161,20 @@ class Game extends ChangeNotifier {
         _say('Bath time!');
       case 'splash':
         sound.play('splash');
+      case 'slip':
+        _buzz('stuck');
+        sound.play('fail');
+        _say(e.n == 1 ? 'Splash! Last heart, careful!' : 'Splash! ${e.n} hearts left');
+      case 'heart':
+        sound.play('earn');
+        _say('A heart came back!');
       case 'over':
         _finish();
     }
     if (e.type == 'land' || e.type == 'perfect') {
-      if (sim.count == 6) _say('Gilbert starts paddling!');
-      if (sim.count == 14) _say('Gilbert paddles faster!');
-      if (sim.count == 18) _say('Gilbert is getting wiggly!');
+      if (sim.count == paddleAt && sim.maxCount == paddleAt) _say('Gilbert starts paddling!');
+      if (sim.count == fasterAt && sim.maxCount == fasterAt) _say('Gilbert paddles faster!');
+      if (sim.count == wiggleAt && sim.maxCount == wiggleAt) _say('Gilbert is getting wiggly!');
     }
   }
 

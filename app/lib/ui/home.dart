@@ -192,6 +192,15 @@ class _HomeState extends State<Home> with SingleTickerProviderStateMixin {
           const SizedBox(width: 8),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Pill(child: Text(g.mode == Mode.daily ? 'Goal $dailyGoal' : 'Best ${g.stats.best}')),
+            const SizedBox(height: 6),
+            Semantics(
+              label: '${sim.hearts} of $startHearts hearts',
+              excludeSemantics: true,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                for (var i = 0; i < startHearts; i++)
+                  LineIcon('heart', color: i < sim.hearts ? const Color(0xFFFF4F7B) : p.ink.withValues(alpha: .22), size: 22),
+              ]),
+            ),
             if (sim.combo >= 2) ...[
               const SizedBox(height: 6),
               Container(

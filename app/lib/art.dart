@@ -401,6 +401,12 @@ class _IconPainter extends CustomPainter {
           c.drawCircle(Offset(u * .5, u * .55) + Offset(math.cos(a), math.sin(a)) * u * .3, u * .09, m);
         }
         c.drawCircle(Offset(u * .42, u * .47), u * .07, _fill(const Color(0x55FFFFFF)));
+      case 'heart':
+        final h = Path()
+          ..moveTo(u * .5, u * .86)
+          ..cubicTo(u * .05, u * .55, u * .05, u * .12, u * .5, u * .3)
+          ..cubicTo(u * .95, u * .12, u * .95, u * .55, u * .5, u * .86);
+        c.drawPath(h, _fill(color));
       case 'pillow':
         final r = RRect.fromRectAndRadius(Rect.fromLTWH(u * .1, u * .3, u * .8, u * .44), Radius.circular(u * .18));
         c.drawRRect(r, _fill(const Color(0xFFB8A4FF)));

@@ -113,6 +113,7 @@ void main() {
         for (var j = 0; j < 400 && s.held == null; j++) {
           s.tick();
         }
+        s.hearts = 1;
         s.drop();
         s.capys.last.body!.setTransform(Vector2(6.5, s.towerTop + 1), 0);
         for (var k = 0; k < 200 && s.phase != Phase.toppling; k++) {

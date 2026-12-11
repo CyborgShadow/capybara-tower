@@ -205,7 +205,7 @@ Widget howSheet(BuildContext context, Game g) {
     row(CapyArt(Kind.classic, size: 50), 'Tap to drop',
         'A capybara swings on a vine. Tap anywhere (or press Space) to let go. It keeps the swing as it falls, so time it well.'),
     row(CapyArt(Kind.baby, size: 44, look: 1), 'Stack them up',
-        'Land on Gilbert\'s back or on the tower. If anyone falls in the pond, the whole tower tips over for a bath.'),
+        'Land on Gilbert\'s back or on the tower. You have 3 hearts: a capybara that falls in the pond costs one, and every 5 capybaras stacked wins one back. When the hearts run out, the whole tower tips over for a bath.'),
     row(CapyArt(Kind.chonk, size: 50, face: Face.surprised), 'Perfect landings',
         'Land right on the middle of the one below for bonus points. Three perfects in a row earn a power-up.'),
     row(const LineIcon('calm', color: Color(0xFF000000), size: 36), 'Calm leaf', 'Slows the vine way down for one capybara.'),
@@ -213,7 +213,7 @@ Widget howSheet(BuildContext context, Game g) {
     row(const LineIcon('pillow', color: Color(0xFF000000), size: 36), 'Pillow',
         'Swaps in a big, flat, sleepy capybara. Great for steadying things.'),
     row(CapyArt(Kind.lookout, size: 34, look: 6), 'Watch out',
-        'Gilbert starts paddling at 6 capybaras, faster at 14, and gets wiggly at 18. Every 10 capybaras earns a power-up.'),
+        'Gilbert starts paddling at $paddleAt capybaras, faster at $fasterAt, and gets wiggly at $wiggleAt. Every 10 capybaras earns a power-up.'),
     body(context, 'Taller towers unlock new looks in the Capydex. The Daily tower gives everyone the same capybaras.'),
   ]);
 }
