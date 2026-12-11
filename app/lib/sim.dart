@@ -93,7 +93,9 @@ class Splash {
 
 const double gatorTop = .55; // top of Gilbert's back when he sits still
 const double gatorHalf = 1.85; // half the width of the flat part of his back
-const double perfectDx = .11;
+const double perfectDx = .2;
+const int paddleAt = 10, fasterAt = 20, wiggleAt = 30;
+const int startHearts = 3;
 
 /// Pond physics and the rules of one tower.
 class Sim {
@@ -109,6 +111,8 @@ class Sim {
   final List<Splash> splashes = [];
   final Map<Power, int> powers = {Power.calm: 1, Power.mud: 1, Power.pillow: 1};
   Phase phase = Phase.ready;
+  int hearts = startHearts;
+  double _graceUntil = -1; // a slip right after another costs no extra heart
   double t = 0;
   int score = 0, combo = 0, bestCombo = 0, perfects = 0;
   int _ids = 0;
@@ -154,7 +158,7 @@ class Sim {
 
   /// The rounded-box outline of a capybara (8 corners, the physics limit).
   static List<Vector2> outline(Kind k) {
-    final w = k.w / 2, h = k.h / 2, ct = k.h * .2, cb = k.h * .1;
+    final w = k.w / 2, h = k.h / 2, ct = k.h * .12, cb = k.h * .06;
     return [
       Vector2(-w + cb, -h), Vector2(w - cb, -h), Vector2(w, -h + cb), Vector2(w, h - ct),
       Vector2(w - ct, h), Vector2(-w + ct, h), Vector2(-w, h - ct), Vector2(-w, -h + cb),
@@ -169,11 +173,11 @@ class Sim {
     final n = count;
     // weights: baby, classic, chonk, sleepy, lookout
     final w = <double>[
-      2.2,
+      n < 6 ? 1 : 2,
       4,
-      n < 3 ? .6 : 2,
-      n < 2 ? 0 : 1.1,
-      n < 8 ? 0 : (n < 20 ? 1 : 1.6),
+      n < 3 ? 1 : 2,
+      n < 2 ? 0 : 1.4,
+      n < 15 ? 0 : (n < 25 ? .7 : 1.2),
     ];
     var r = rng() * w.reduce((a, b) => a + b);
     for (var k = 0; k < w.length; k++) {
@@ -194,13 +198,13 @@ class Sim {
 
   /// Swing gets quicker as the tower grows. Calm slows it way down.
   double get swingRate {
-    final base = 1.55 + math.min(count, 40) * .035;
+    final base = 1.05 + math.min(count, 40) * .02;
     return armed == Power.calm ? base * .35 : base;
   }
 
   /// Tests set this to 0 to hang capybaras straight down.
   double ampScale = 1;
-  double get swingAmp => (.5 + math.min(count, 30) * .006) * ampScale;
+  double get swingAmp => (.42 + math.min(count, 30) * .005) * ampScale;
   double get swingAngle => swingAmp * math.sin(swingPhase);
   double get anchorY => holdY + vine;
 
@@ -233,17 +237,17 @@ class Sim {
     final a = swingAngle;
     final omega = swingAmp * swingRate * math.cos(swingPhase);
     // Tangential velocity of the vine end, softened so it is fair but still matters.
-    final v = Vector2(vine * omega * math.cos(a), vine * omega * math.sin(a)) * .55;
+    final v = Vector2(vine * omega * math.cos(a), vine * omega * math.sin(a)) * .3;
     final b = world.createBody(BodyDef(
       type: BodyType.dynamic,
       position: pos,
       linearVelocity: v,
-      angularDamping: .4,
-      linearDamping: .05,
+      angularDamping: 2.5,
+      linearDamping: .1,
       userData: c,
     ));
     b.createFixture(FixtureDef(PolygonShape()..set(outline(c.kind)),
-        density: c.kind.density, friction: .95, restitution: 0));
+        density: c.kind.density, friction: 1.3, restitution: 0));
     c.body = b;
     capys.add(c);
     falling = c;
@@ -272,14 +276,14 @@ class Sim {
     }
     // Gilbert starts paddling once the tower gets going, and a little more later on.
     final n = count;
-    final amp = !gatorMoves || n < 6 ? 0.0 : n < 14 ? .45 : n < 24 ? .8 : 1.1;
-    final speed = n < 14 ? .45 : n < 24 ? .6 : .72;
+    final amp = !gatorMoves || n < paddleAt ? 0.0 : n < 20 ? .3 : n < 30 ? .55 : .8;
+    final speed = n < 20 ? .35 : n < 30 ? .48 : .6;
     // Ease into a new paddling range so the tower never gets yanked.
     _amp += (amp - _amp) * math.min(1, dt * .25);
     _gatorT += dt * speed;
     final targetX = _amp * math.sin(_gatorT);
     gator.linearVelocity = Vector2((targetX - gator.position.x) / dt * .5, 0);
-    final tilt = !gatorMoves || n < 18 ? 0.0 : .035 * math.sin(_gatorT * 1.7);
+    final tilt = !gatorMoves || n < wiggleAt ? 0.0 : .025 * math.sin(_gatorT * 1.7);
     gator.angularVelocity = (tilt - gator.angle) / dt * .5;
     gatorX = gator.position.x;
     gatorAngle = gator.angle;
@@ -329,6 +333,7 @@ class Sim {
     if (held != null && phase != Phase.toppling && phase != Phase.over) swingPhase += swingRate * step;
     _moveGator(step);
     _buoyancy();
+    _steady();
     world.stepDt(step);
     for (final (a, b, p) in _weldQueue) {
       final d = WeldJointDef()..initialize(a, b, p);
@@ -380,12 +385,25 @@ class Sim {
       _nextAt = math.min(_nextAt, t + .45);
     }
 
-    // Anyone in the pond? Then down it all goes.
-    for (final c in capys) {
-      if (c.y < .12) {
-        _fail(c);
-        return;
+    // Anyone in the pond? While hearts last, they just swim off and the tower stays.
+    for (final c in List<Capy>.of(capys)) {
+      if (c.y >= .12) continue;
+      if (t < _graceUntil || hearts > 1) {
+        if (t >= _graceUntil) {
+          hearts--;
+          _graceUntil = t + 1.5;
+          events.add(Ev('slip', x: c.x, y: 0, n: hearts));
+        }
+        splashes.add(Splash(c.x, t, c.kind.w));
+        events.add(Ev('splash', x: c.x, y: 0, v: 3, kind: c.kind));
+        world.destroyBody(c.body!);
+        capys.remove(c);
+        if (falling == c) falling = null;
+        _nextAt = math.min(_nextAt, t + .9);
+        continue;
       }
+      _fail(c);
+      return;
     }
 
     // Count the standing tower and find its top.
@@ -400,6 +418,10 @@ class Sim {
     count = n;
     if (count > maxCount) {
       maxCount = count;
+      if (maxCount % 5 == 0 && hearts < startHearts) {
+        hearts++;
+        events.add(Ev('heart', n: hearts));
+      }
       if (maxCount % 10 == 0) {
         _award();
         events.add(Ev('milestone', n: maxCount));
@@ -444,6 +466,22 @@ class Sim {
       b.angularDamping = .2;
     }
     events.add(Ev('fail', x: who.x, y: who.y, n: count));
+  }
+
+  /// A gentle helping hand for young builders: capybaras on the tower lean back
+  /// toward upright and soak up wobbles, so a slightly-off landing settles instead
+  /// of starting a slow topple. A big miss still slides off.
+  void _steady() {
+    if (phase != Phase.playing) return;
+    for (final c in capys) {
+      if (!c.landed || c.wet) continue;
+      final b = c.body!;
+      final rel = _wrap(b.angle - gator.angle);
+      b.applyTorque((-rel * 9 - b.angularVelocity * 2.5) * b.inertia);
+      final v = b.linearVelocity;
+      final g = gator.linearVelocity;
+      b.applyForce(Vector2((g.x - v.x) * b.mass * 1.2, 0));
+    }
   }
 
   /// Capybaras love water: once in, they float, sit upright and relax.

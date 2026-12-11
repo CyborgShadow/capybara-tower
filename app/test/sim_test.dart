@@ -46,6 +46,7 @@ void main() {
       run(s, .8);
     }
     waitHeld(s);
+    s.hearts = 1; // last heart
     s.drop();
     // Way off to the side, past Gilbert's tail.
     s.capys.last.body!.setTransform(Vector2(5, 3), 0);
@@ -56,6 +57,31 @@ void main() {
       expect(c.wet, isTrue);
       expect(c.y, inInclusiveRange(-.6, 2.5));
     }
+  });
+
+  test('hearts: a slip costs one, the tower stays, every 5 stacked wins one back', () {
+    final s = Sim(seed: 4)
+      ..ampScale = 0
+      ..gatorMoves = false;
+    for (var k = 0; k < 3; k++) {
+      waitHeld(s);
+      s.drop();
+      run(s, .8);
+    }
+    waitHeld(s);
+    s.drop();
+    s.capys.last.body!.setTransform(Vector2(6.5, 3), 0);
+    run(s, 2);
+    expect(s.phase, Phase.playing);
+    expect(s.hearts, 2);
+    expect(s.count, 3);
+    for (var k = 0; k < 2; k++) {
+      waitHeld(s);
+      s.drop();
+      run(s, .8);
+    }
+    expect(s.count, 5);
+    expect(s.hearts, 3);
   });
 
   test('same seed, same capybaras (daily challenge is fair)', () {
