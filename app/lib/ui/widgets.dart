@@ -290,3 +290,63 @@ class _BobState extends State<Bob> with SingleTickerProviderStateMixin {
     );
   }
 }
+
+/// A small left-pointing chevron, painted so no font glyph is needed.
+class Chevron extends StatelessWidget {
+  final Color color;
+  final double size;
+  const Chevron({super.key, required this.color, this.size = 14});
+  @override
+  Widget build(BuildContext context) => CustomPaint(size: Size.square(size), painter: _ChevronPainter(color));
+}
+
+class _ChevronPainter extends CustomPainter {
+  final Color color;
+  _ChevronPainter(this.color);
+  @override
+  void paint(Canvas canvas, Size s) {
+    final path = Path()
+      ..moveTo(s.width * .68, s.height * .14)
+      ..lineTo(s.width * .3, s.height * .5)
+      ..lineTo(s.width * .68, s.height * .86);
+    canvas.drawPath(
+        path,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = s.width * .2
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round);
+  }
+
+  @override
+  bool shouldRepaint(_ChevronPainter old) => old.color != color;
+}
+
+/// Pill-shaped back button: painted chevron plus a short label ("All games", "Menu").
+class BackPill extends StatelessWidget {
+  final String text;
+  final String label;
+  final VoidCallback onTap;
+  const BackPill(this.text, {super.key, required this.label, required this.onTap});
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    return Press(
+      onTap: onTap,
+      color: p.surf,
+      shadow: p.line,
+      radius: 999,
+      label: label,
+      minHeight: 44,
+      padding: const EdgeInsets.fromLTRB(10, 0, 14, 0),
+      child: ExcludeSemantics(
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Chevron(color: p.ink, size: 16),
+          const SizedBox(width: 4),
+          Text(text, style: fredoka(16, p.ink, height: 1.1)),
+        ]),
+      ),
+    );
+  }
+}

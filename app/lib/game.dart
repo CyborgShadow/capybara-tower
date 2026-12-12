@@ -109,7 +109,12 @@ class Game extends ChangeNotifier {
     plat.writeSave(jsonEncode({'v': 1, 'stats': stats.toJson(), 'music': music, 'sfx': sfx, 'haptics': haptics}));
   }
 
-  bool get paused => sheet != Sheet.none && sheet != Sheet.over && sheet != Sheet.start;
+  /// True once a tower is underway: going back to the title screen then holds it
+  /// still so it can be resumed exactly as it was (no hearts or score lost).
+  bool get inRun => _inRun && !sim.over;
+  bool _inRun = false;
+
+  bool get paused => sheet != Sheet.none && sheet != Sheet.over && (sheet != Sheet.start || inRun);
   bool get playing => sheet == Sheet.none;
 
   /// Called every frame with the real time since the last one.
@@ -252,6 +257,11 @@ class Game extends ChangeNotifier {
   void play() {
     sound.start();
     sound.setMusic(music);
+    if (sim.over) {
+      newGame(mode);
+      return;
+    }
+    _inRun = true;
     sheet = Sheet.none;
     notifyListeners();
   }
@@ -265,6 +275,7 @@ class Game extends ChangeNotifier {
     banner = null;
     result = null;
     _overShown = false;
+    _inRun = true;
     sheet = Sheet.none;
     if (m == Mode.daily) _say('Daily tower: stack $dailyGoal!');
     notifyListeners();
@@ -274,6 +285,14 @@ class Game extends ChangeNotifier {
     sound.start();
     sound.play('click');
     sheet = s;
+    notifyListeners();
+  }
+
+  /// Back to the title screen. The current tower waits there, paused.
+  void home() {
+    sound.start();
+    sound.play('click');
+    sheet = Sheet.start;
     notifyListeners();
   }
 
