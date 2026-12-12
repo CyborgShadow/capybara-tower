@@ -1,4 +1,5 @@
 // Pop-up cards: title, menu, how to play, Capydex, stats and results.
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -9,6 +10,13 @@ import 'theme.dart';
 import 'widgets.dart';
 
 const siteUrl = 'https://cyborgshadow.com/';
+
+/// Shows the "All games" pill on the title screen. Web only: store builds have no
+/// website link. Tests switch it on to check the layout.
+bool allGamesLink = kIsWeb;
+
+/// Back to the studio site, in the same tab.
+void openAllGames() => launchUrl(Uri.parse(siteUrl), webOnlyWindowName: '_self');
 
 void openLink(String page) => launchUrl(Uri.parse('$siteUrl$page'), mode: LaunchMode.externalApplication);
 
@@ -134,7 +142,7 @@ Widget startSheet(BuildContext context, Game g) {
     ),
     body(context, 'Swing, drop and stack capybaras on Gilbert the alligator. Keep it balanced or everyone takes a bath!',
         align: TextAlign.center),
-    SizedBox(width: double.infinity, child: Btn('Play', hot: true, fontSize: 22, minHeight: 56, onTap: g.play)),
+    SizedBox(width: double.infinity, child: Btn(g.inRun ? 'Resume' : 'Play', hot: true, fontSize: 22, minHeight: 56, onTap: g.play)),
     SizedBox(
         width: double.infinity,
         child: Btn(g.dailyDoneToday ? 'Daily tower (done!)' : 'Daily tower', onTap: () => g.newGame(Mode.daily))),

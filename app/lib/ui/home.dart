@@ -158,10 +158,16 @@ class _HomeState extends State<Home> with SingleTickerProviderStateMixin {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          IcoBtn('menu', label: 'Menu', onTap: () => g.open(Sheet.menu)),
+          Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            BackPill('Menu', label: 'Back to menu', onTap: g.home),
+            const SizedBox(height: 6),
+            IcoBtn('menu', label: 'Options', onTap: () => g.open(Sheet.menu)),
+          ]),
           const SizedBox(width: 8),
           Expanded(
-            child: Align(
+            child: FittedBox(
+              // Narrow phones with big text: shrink the score card a little rather than overflow.
+              fit: BoxFit.scaleDown,
               alignment: Alignment.topCenter,
               child: Bouncy(
                 pulse: g.pulse,
@@ -315,12 +321,23 @@ class _HomeState extends State<Home> with SingleTickerProviderStateMixin {
         ),
       ),
       SafeArea(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: card,
-          ),
-        ),
+        child: LayoutBuilder(builder: (context, box) {
+          final centered = Center(child: Padding(padding: const EdgeInsets.all(14), child: card));
+          if (s != Sheet.start || !allGamesLink) return centered;
+          final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.35);
+          final pill = Padding(
+            padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
+            child: MediaQuery(
+              data: MediaQuery.of(context).copyWith(textScaler: scaler),
+              child: BackPill('All games', label: 'Back to all games on cyborgshadow.com', onTap: openAllGames),
+            ),
+          );
+          // Wide screens: the pill fits beside the card. Narrow ones: it sits above it.
+          if ((box.maxWidth - 480) / 2 >= 64 + scaler.scale(76)) {
+            return Stack(children: [centered, Align(alignment: Alignment.topLeft, child: pill)]);
+          }
+          return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [pill, Expanded(child: centered)]);
+        }),
       ),
     ]);
   }

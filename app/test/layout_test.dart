@@ -8,6 +8,7 @@ import 'package:capybara_tower/audio/sound.dart';
 import 'package:capybara_tower/game.dart';
 import 'package:capybara_tower/main.dart';
 import 'package:capybara_tower/sim.dart';
+import 'package:capybara_tower/ui/sheets.dart' show allGamesLink;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -44,6 +45,7 @@ void ticks(Sim s, double secs) {
 void main() {
   final shots = Platform.environment['SHOTS'] == '1';
   Sound.off = true;
+  allGamesLink = true; // web-only pill; forced on so every layout covers it
   setUpAll(loadFonts);
 
   for (final e in devices.entries) {
@@ -79,8 +81,12 @@ void main() {
         }
 
         await shot('1-start');
+        expect(find.bySemanticsLabel('Back to all games on cyborgshadow.com'), findsOneWidget);
+        expect(find.bySemanticsLabel('Back to menu'), findsNothing);
         g.play();
         await shot('2-ready');
+        expect(find.bySemanticsLabel('Back to menu'), findsOneWidget);
+        expect(find.bySemanticsLabel('Back to all games on cyborgshadow.com'), findsNothing);
         // Build a tower: everyone unlocked so the looks show up.
         g.stats.best = 40;
         g.newGame(Mode.classic);
@@ -104,6 +110,22 @@ void main() {
           await tester.pump(const Duration(milliseconds: 50));
         }
         await shot('3-tower');
+        // Menu goes back to the title screen; the tower waits there untouched.
+        final before = (s.t, s.count, s.score, s.hearts, s.capys.length);
+        await tester.tap(find.bySemanticsLabel('Back to menu'));
+        expect(g.sheet, Sheet.start);
+        for (var k = 0; k < 20; k++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        expect((s.t, s.count, s.score, s.hearts, s.capys.length), before);
+        expect(find.text('Resume'), findsOneWidget);
+        await shot('3-home-paused');
+        await tester.ensureVisible(find.text('Resume'));
+        await tester.pump();
+        await tester.tap(find.text('Resume'));
+        expect(g.sheet, Sheet.none);
+        expect(g.sim, same(s));
+        await shot('3-resumed');
         for (final sh in [Sheet.menu, Sheet.how, Sheet.dex, Sheet.stats]) {
           g.open(sh);
           await shot('4-${sh.name}');
